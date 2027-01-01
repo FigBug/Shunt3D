@@ -1,6 +1,6 @@
 # Shunt (Godot 3D remake)
 
-A 3D remake of [Shunt](../Shunt), the competitive train shunting game for
+A 3D remake of [Shunt](https://github.com/Figbug/Shunt), the competitive train shunting game for
 2–4 players, built with Godot 4.6. Each player drives a switching engine
 around a rail yard, collecting freight cars and delivering them to the drop-off
 of the matching colour. Cars come in four colours, and once you couple a car
