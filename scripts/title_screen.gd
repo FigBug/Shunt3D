@@ -45,6 +45,7 @@ var _lamps: Array[SpotLight3D] = []
 var _camera: Camera3D
 var _time: float = 0.0
 var _slot_labels: Array[Label3D] = []
+var _plinths: Array[Node3D] = []   # turntable under each loco; turns with it
 var _prev_pad: Dictionary = {}
 var _primed: bool = false
 var _loco_count: int = 3
@@ -116,21 +117,6 @@ func _build_scene() -> void:
 	floor.material_override = Materials._noisy("asphalt", Color(0.16, 0.165, 0.18), Color(0.10, 0.105, 0.12), 0.95, 2.0)
 	add_child(floor)
 
-	# A length of track for the locos to stand on.
-	var tg := TrackGraph.new()
-	var a := tg.add_node(Vector2(-20.0, 0.0))
-	var b := tg.add_node(Vector2(20.0, 0.0))
-	tg.add_segment(a, b)
-	var yard := Node3D.new()
-	add_child(yard)
-	var tmp := Node3D.new()
-	TrackBuilder.build(tmp, tg, 7)
-	for child in tmp.get_children():
-		if child.name in ["Ballast", "Rails", "Sleepers"]:
-			tmp.remove_child(child)
-			yard.add_child(child)
-	tmp.free()
-
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
 	key.light_energy = 0.6
@@ -150,8 +136,9 @@ func _build_scene() -> void:
 
 
 func _rebuild_locos() -> void:
-	for l in _locos:
-		l.queue_free()
+	for pl in _plinths:
+		pl.queue_free()   # frees the loco with it
+	_plinths.clear()
 	_locos.clear()
 	for l in _lamps:
 		l.queue_free()
@@ -161,18 +148,52 @@ func _rebuild_locos() -> void:
 	_slot_labels.clear()
 
 	var n := _loco_count
-	var spacing := 2.6
+	var spacing := 2.8 if n <= 3 else 2.5
 	var start_x := -float(n - 1) * spacing * 0.5
+	var disc_h := 0.06
 	for i in range(n):
 		var colour := Types.SLOT_COLOURS[i % Types.SLOT_COLOURS.size()]
+		var x := start_x + float(i) * spacing
+
+		# Each loco stands on its own short turntable: a concrete disc with a
+		# stub of rails and sleepers, so the track always runs under the
+		# wheels however the loco is turned.
+		var plinth := Node3D.new()
+		plinth.position = Vector3(x, 0.0, 0.0)
+		plinth.rotation.y = deg_to_rad(-72.0)
+		_loco_root.add_child(plinth)
+		_plinths.append(plinth)
+		var disc := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.22
+		cm.bottom_radius = 1.22
+		cm.height = disc_h
+		cm.radial_segments = 48
+		disc.mesh = cm
+		disc.position.y = disc_h * 0.5
+		disc.material_override = Materials.solid(Color(0.20, 0.20, 0.22), 0.9)
+		plinth.add_child(disc)
+		var tg := TrackGraph.new()
+		var a := tg.add_node(Vector2(-1.1, 0.0))
+		var b := tg.add_node(Vector2(1.1, 0.0))
+		tg.add_segment(a, b)
+		var tmp := Node3D.new()
+		TrackBuilder.build(tmp, tg, 7)
+		var stub := Node3D.new()
+		stub.position.y = disc_h - TrackBuilder.BALLAST_H   # sleepers rest on the disc
+		plinth.add_child(stub)
+		for child in tmp.get_children():
+			if child.name in ["Rails", "Sleepers"]:
+				tmp.remove_child(child)
+				stub.add_child(child)
+		tmp.free()
+
 		var loco := VehicleFactory.make_locomotive(colour, "")
 		var lbl: Label3D = loco.get_meta("label")
 		lbl.visible = false
 		(loco.get_meta("smoke") as GPUParticles3D).emitting = false
-		var x := start_x + float(i) * spacing
-		loco.position = Vector3(x, TrackBuilder.BALLAST_H + 0.07 + TrackBuilder.RAIL_H, 0.0)
-		loco.rotation.y = deg_to_rad(-90.0 + 18.0)
-		_loco_root.add_child(loco)
+		loco.position = Vector3(0.0, stub.position.y + TrackBuilder.BALLAST_H + 0.07 + TrackBuilder.RAIL_H, 0.0)
+		plinth.add_child(loco)
 		_locos.append(loco)
 
 		var lamp := SpotLight3D.new()
@@ -732,8 +753,8 @@ func _process(dt: float) -> void:
 	# Locos sit in the lower third so the menu has the middle of the screen.
 	_camera.position = Vector3(sin(_time * 0.18) * 0.9, 3.6 + sin(_time * 0.11) * 0.15, 9.5)
 	_camera.look_at(Vector3(0.0, 1.8, 0.0), Vector3.UP)
-	for i in range(_locos.size()):
-		_locos[i].rotation.y = deg_to_rad(-72.0) + sin(_time * 0.35 + float(i) * 1.3) * 0.12
+	for i in range(_plinths.size()):
+		_plinths[i].rotation.y = deg_to_rad(-72.0) + sin(_time * 0.35 + float(i) * 1.3) * 0.12
 
 	if _sel >= 0 and _sel < _items.size():
 		var pulse := 0.85 + 0.15 * sin(_time * 4.0)
