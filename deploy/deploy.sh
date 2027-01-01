@@ -9,6 +9,6 @@ HOST="${1:-rabiensoftware.com}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 echo "Syncing to $HOST..."
 rsync -az --delete \
-	--exclude .git --exclude .godot --exclude .DS_Store --exclude '*.import' --exclude export \
+	--exclude .git --exclude .godot --exclude .DS_Store --exclude '*.import' --exclude export --exclude .godot-ci --exclude bin --exclude installer --exclude docs \
 	"$HERE"/ "$HOST":shunt3d-stage/
 ssh "$HOST" 'sudo bash -s "$HOME/shunt3d-stage"' < "$HERE/deploy/remote_setup.sh"

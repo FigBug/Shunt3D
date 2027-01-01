@@ -93,6 +93,9 @@ into `user://maps` (on macOS: `~/Library/Application Support/Shunt/maps`).
   `net_snapshot.gd` (binary state/event encoding and interpolation),
   `net_client.gd` (input sending, snapshot buffering): online play.
 - `deploy/`: systemd unit and scripts to stand up the dedicated server.
+- `installer/`: `build.sh` plus the macOS package and Inno Setup resources;
+  `export_presets.cfg` holds the Godot export presets it uses.
+- `.github/workflows/`: the Build and Release pipelines.
 
 ## Tests
 
@@ -127,6 +130,29 @@ SHUNT_ONLINE=create SHUNT_SERVER_ADDR=127.0.0.1 SHUNT_PORT=7790 SHUNT_ONLINE_MIN
   SHUNT_PLAYERS=3 SHUNT_ONLINE_REPLAY=1 SHUNT_ONLINE_QUIT_AFTER=40 $G --path .
 ```
 
+## Releases
+
+`installer/build.sh` builds the installer for the platform it runs on: it
+downloads Godot 4.6.1 and the export templates into `.godot-ci/` (set
+`GODOT` / `GODOT_TEMPLATES_TPZ` to reuse local copies), exports the release
+build and packages it into `bin/`:
+
+- macOS: `Shunt3D.pkg` installing `Shunt 3D.app` to /Applications, signed with
+  the Developer ID certificates and notarized when the credentials are present.
+- Windows: `Shunt3D.exe`, an Inno Setup installer, with the game and installer
+  signed through Microsoft Trusted Signing when the Azure credentials are present.
+- Linux: `Shunt3D_Linux.tar.gz` with a single executable (pack embedded).
+
+GitHub Actions runs the script on every push (`Build`, artifacts kept 30 days)
+and on every tag (`Release`, which also creates the GitHub release from the
+matching section of `Changelist.txt`). To cut a release: bump `VERSION`, add
+the section to `Changelist.txt`, commit, then run `./tag.sh`.
+
+Signing needs these repository secrets: `APPLICATION` and `INSTALLER`
+(base64 Developer ID .p12 files), `APPLE_USER` / `APPLE_PASS` (notarization),
+and `AZURE_TENANT_ID` / `AZURE_CLIENT_ID` / `AZURE_CLIENT_SECRET` (Trusted
+Signing). Without them the build still succeeds, unsigned.
+
 ## Differences from the original
 
 - Rendering is 3D (Godot Forward+) with a fixed camera instead of the 2D
@@ -134,8 +160,9 @@ SHUNT_ONLINE=create SHUNT_SERVER_ADDR=127.0.0.1 SHUNT_PORT=7790 SHUNT_ONLINE_MIN
 - The keyboard can drive player 1 (toggle on the menu), so the game is
   playable without a controller.
 - The engine drone is synthesised into a looping sample at start-up rather
-  than generated per block; the other sounds are the original CC samples
-  (see `assets/sfx/CREDITS.md`).
+  than generated per block, and each player slot has its own horn model
+  (single, two, three and five-chime) so engines can be told apart by ear;
+  the other sounds are the original CC samples (see `assets/sfx/CREDITS.md`).
 - Online multiplayer through an authoritative dedicated server, with a lobby
   and game codes, which the original doesn't have.
 - One AI addition: after repeated jams with no progress an engine backs off

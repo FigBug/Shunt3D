@@ -1,0 +1,6 @@
+0.1.0:
+- First packaged release of the Godot 3D remake
+- Local play for 2-4 players with controllers or keyboard, AI fills empty seats
+- Online play through the dedicated server: create or join a game by code,
+  host picks the next map when a game ends
+- One horn model per player slot

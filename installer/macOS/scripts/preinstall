@@ -1,0 +1,4 @@
+#!/bin/sh
+# Remove any prior install so the new bundle takes its place cleanly.
+rm -Rf "/Applications/Shunt 3D.app"
+exit 0

@@ -1,0 +1,4 @@
+Shunt 3D by SocaLabs
+====================
+
+This installer places Shunt 3D.app in /Applications.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Shunt 3D</title>
+    <organization>com.socalabs</organization>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <options customize="never" require-scripts="false" rootVolumeOnly="true"/>
+    <welcome file="welcome.txt" mime-type="text/plain"/>
+
+    <choices-outline>
+        <line choice="com.socalabs.shunt3d.app"/>
+    </choices-outline>
+
+    <choice id="com.socalabs.shunt3d.app"
+            title="Shunt 3D"
+            description="Install Shunt 3D to /Applications"
+            visible="true"
+            enabled="false"
+            selected="true">
+        <pkg-ref id="com.socalabs.shunt3d.app.pkg"/>
+    </choice>
+
+    <pkg-ref id="com.socalabs.shunt3d.app.pkg" version="0">app.pkg</pkg-ref>
+</installer-gui-script>

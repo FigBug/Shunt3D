@@ -2,6 +2,8 @@
 .godot/
 *.import
 export/
-export_presets.cfg
+installer/*/bin/
+bin/
 # macOS
 .DS_Store
+.godot-ci/

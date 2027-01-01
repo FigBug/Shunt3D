@@ -1,0 +1,65 @@
+name: Release
+on:
+  push:
+    tags:
+      - '**'
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os:  windows-latest
+          - name: Linux
+            os:  ubuntu-latest
+          - name: macOS
+            os:  macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Inno Setup (Windows)
+        if: matrix.name == 'Windows'
+        run: choco install innosetup --no-progress -y
+        shell: bash
+
+      - name: Build installer
+        run: ./installer/build.sh
+        shell: bash
+        env:
+          APPLICATION: ${{ secrets.APPLICATION }}
+          INSTALLER:   ${{ secrets.INSTALLER }}
+          APPLE_USER:  ${{ secrets.APPLE_USER }}
+          APPLE_PASS:  ${{ secrets.APPLE_PASS }}
+          AZURE_TENANT_ID:     ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID:     ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Binaries ${{ matrix.name }}
+          path: bin/*
+          retention-days: 30
+
+  release:
+    name: Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # lets the built-in GITHUB_TOKEN create the release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+      - name: Create Release
+        run: ./release.sh
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
