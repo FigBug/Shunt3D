@@ -68,6 +68,9 @@ func setup(num_players: int, map_json: String, mode: int, human_slots: Array[boo
 		var label := ("P%d" % (p.slot + 1)) if p.controller_index >= 0 else "AI"
 		var loco := VehicleFactory.make_locomotive(p.colour, label)
 		loco.name = "Loco%d" % p.slot
+		# The floating name tag is only shown on the title-screen line-up;
+		# in play the engine colour and the HUD identify each slot.
+		(loco.get_meta("label") as Label3D).visible = false
 		add_child(loco)
 		_loco_nodes[p.slot] = loco
 
@@ -280,8 +283,8 @@ func _process(dt: float) -> void:
 	_was_over = state.game_over
 
 
-## Replace the floating label over a slot's locomotive (online names, or
-## "AI" when a player drops out).
+## Update a slot's locomotive label text (online names, or "AI" when a
+## player drops out). Hidden in play, kept current in case it's shown again.
 func set_slot_label(slot: int, text: String) -> void:
 	var loco: Node3D = _loco_nodes.get(slot, null)
 	if loco != null:
