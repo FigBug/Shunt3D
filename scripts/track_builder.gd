@@ -230,6 +230,57 @@ static func _build_ground_and_scenery(root: Node3D, track: TrackGraph, rng: Rand
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ground)
 
+	# Industrial sheds along the far edges of the yard. Placed before the trees
+	# so their footprints (plus a canopy's worth of margin) can keep trees out.
+	var shed_mats := [
+		Materials.solid(Color(0.55, 0.56, 0.58), 0.8, 0.3),
+		Materials.solid(Color(0.45, 0.40, 0.36), 0.85),
+		Materials.solid(Color(0.36, 0.42, 0.48), 0.8, 0.2),
+	]
+	var roof_mat := Materials.solid(Color(0.28, 0.28, 0.30), 0.7, 0.4)
+	var n_sheds := 10
+	var shed_bk := MeshBaker.new()
+	var no_tree_rects: Array[Rect2] = []
+	for i in range(n_sheds):
+		var edge := i % 4
+		var t := rng.randf()
+		var p: Vector2
+		var ang: float
+		var off := rng.randf_range(9.0, 14.0)
+		match edge:
+			0: p = Vector2(lerpf(b.position.x, b.end.x, t), b.position.y - off); ang = 0.0
+			1: p = Vector2(lerpf(b.position.x, b.end.x, t), b.end.y + off); ang = 0.0
+			2: p = Vector2(b.position.x - off, lerpf(b.position.y, b.end.y, t)); ang = PI * 0.5
+			_: p = Vector2(b.end.x + off, lerpf(b.position.y, b.end.y, t)); ang = PI * 0.5
+		var tp := track.nearest_track_pos(p)
+		if track.world_pos(tp).distance_to(p) < 5.0:
+			continue
+		var w := rng.randf_range(5.0, 9.0)
+		var dpt := rng.randf_range(3.0, 4.5)
+		var h := rng.randf_range(2.0, 3.2)
+		# Footprint in the ground plane; sheds are only ever axis-aligned.
+		var fp := Vector2(w, dpt) if edge < 2 else Vector2(dpt, w)
+		var rect := Rect2(p - fp * 0.5, fp)
+		var overlaps := false
+		for r in no_tree_rects:
+			if r.intersects(rect.grow(1.0)):
+				overlaps = true
+				break
+		if overlaps:
+			continue
+		var xf := Transform3D(Basis(Vector3.UP, ang), to3(p, 0.0))
+		shed_bk.add(_box_mesh(Vector3(w, h, dpt)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), shed_mats[i % shed_mats.size()])
+		shed_bk.add(_box_mesh(Vector3(w + 0.4, 0.15, dpt + 0.4)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h + 0.075, 0)), roof_mat)
+		shed_bk.add(_box_mesh(Vector3(w + 0.4, 0.5, 0.6)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h + 0.35, 0)), roof_mat)
+		no_tree_rects.append(rect.grow(2.2))
+	if not shed_bk._parts.is_empty():
+		shed_bk.commit(root, "Sheds")
+	# The goods sheds behind each drop-off platform, which sit just outside
+	# the tree's minimum track distance.
+	var no_tree_points: Array[Vector2] = []
+	for dz in track.drop_offs:
+		no_tree_points.append(track.get_node(dz.node))
+
 	# Trees: scattered around the yard, never within reach of the rails.
 	var trunk_mm := MultiMesh.new()
 	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -266,6 +317,18 @@ static func _build_ground_and_scenery(root: Node3D, track: TrackGraph, rng: Rand
 		var dist := track.world_pos(tp).distance_to(p)
 		if dist < 3.2:
 			continue
+		var blocked := false
+		for r in no_tree_rects:
+			if r.has_point(p):
+				blocked = true
+				break
+		if not blocked:
+			for q in no_tree_points:
+				if q.distance_squared_to(p) < 7.0 * 7.0:
+					blocked = true
+					break
+		if blocked:
+			continue
 		var s := rng.randf_range(0.8, 1.6)
 		tree_xf.append(Transform3D(Basis().scaled(Vector3(s, s, s)), to3(p, 0.0)))
 		var g := rng.randf_range(0.0, 1.0)
@@ -287,38 +350,6 @@ static func _build_ground_and_scenery(root: Node3D, track: TrackGraph, rng: Rand
 	canopies.multimesh = canopy_mm
 	root.add_child(canopies)
 
-	# Industrial sheds along the far edges of the yard.
-	var shed_mats := [
-		Materials.solid(Color(0.55, 0.56, 0.58), 0.8, 0.3),
-		Materials.solid(Color(0.45, 0.40, 0.36), 0.85),
-		Materials.solid(Color(0.36, 0.42, 0.48), 0.8, 0.2),
-	]
-	var roof_mat := Materials.solid(Color(0.28, 0.28, 0.30), 0.7, 0.4)
-	var n_sheds := 10
-	var shed_bk := MeshBaker.new()
-	for i in range(n_sheds):
-		var edge := i % 4
-		var t := rng.randf()
-		var p: Vector2
-		var ang: float
-		var off := rng.randf_range(9.0, 14.0)
-		match edge:
-			0: p = Vector2(lerpf(b.position.x, b.end.x, t), b.position.y - off); ang = 0.0
-			1: p = Vector2(lerpf(b.position.x, b.end.x, t), b.end.y + off); ang = 0.0
-			2: p = Vector2(b.position.x - off, lerpf(b.position.y, b.end.y, t)); ang = PI * 0.5
-			_: p = Vector2(b.end.x + off, lerpf(b.position.y, b.end.y, t)); ang = PI * 0.5
-		var tp := track.nearest_track_pos(p)
-		if track.world_pos(tp).distance_to(p) < 5.0:
-			continue
-		var w := rng.randf_range(5.0, 9.0)
-		var dpt := rng.randf_range(3.0, 4.5)
-		var h := rng.randf_range(2.0, 3.2)
-		var xf := Transform3D(Basis(Vector3.UP, ang), to3(p, 0.0))
-		shed_bk.add(_box_mesh(Vector3(w, h, dpt)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), shed_mats[i % shed_mats.size()])
-		shed_bk.add(_box_mesh(Vector3(w + 0.4, 0.15, dpt + 0.4)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h + 0.075, 0)), roof_mat)
-		shed_bk.add(_box_mesh(Vector3(w + 0.4, 0.5, 0.6)), xf * Transform3D(Basis.IDENTITY, Vector3(0, h + 0.35, 0)), roof_mat)
-	if not shed_bk._parts.is_empty():
-		shed_bk.commit(root, "Sheds")
 
 
 ## Visual for a drop-off zone: a lit platform pad around the node, a painted
