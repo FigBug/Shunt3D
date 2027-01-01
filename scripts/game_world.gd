@@ -10,6 +10,10 @@ signal game_finished
 
 var state: GameState
 var input_manager: InputManager
+## Online client: the state is written from server snapshots by NetClient
+## instead of being simulated here.
+var remote: bool = false
+var remote_switch_ok: PackedByteArray = PackedByteArray()
 var sound: SoundManager
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -25,6 +29,7 @@ var _fx_root: Node3D
 var _time: float = 0.0
 var _end_timer: float = 0.0
 var _paused_for_end: bool = false
+var _was_over: bool = false
 var _profile: bool = OS.get_environment("SHUNT_STATS") != ""
 var _prof_acc: Array = [0, 0, 0, 0]
 var _prof_n: int = 0
@@ -93,6 +98,8 @@ func setup(num_players: int, map_json: String, mode: int, human_slots: Array[boo
 	sound.set_volume(volume)
 
 	_build_camera()
+	if remote:
+		state.cars = []
 	_sync_cars(true)
 	_sync_vehicles(0.0)
 
@@ -231,16 +238,16 @@ func _process(dt: float) -> void:
 		return
 	_time += dt
 
-	var inputs: Array = []
-	for p in state.players:
-		if p.controller_index >= 0:
-			inputs.append(input_manager.sample(p.slot))
-		else:
-			inputs.append(null)
-
-	var was_over := state.game_over
+	var was_over := _was_over
 	var t0 := Time.get_ticks_usec()
-	state.update(dt, inputs)
+	if not remote:
+		var inputs: Array = []
+		for p in state.players:
+			if p.controller_index >= 0:
+				inputs.append(input_manager.sample(p.slot))
+			else:
+				inputs.append(null)
+		state.update(dt, inputs)
 	var t1 := Time.get_ticks_usec()
 	_sync_cars(false)
 	_sync_vehicles(dt)
@@ -249,6 +256,9 @@ func _process(dt: float) -> void:
 	var t3 := Time.get_ticks_usec()
 	_sync_drop_offs(dt)
 	_handle_events()
+	if remote:
+		state.sound_events = []
+		state.delivery_events = []
 	_drive_audio()
 	var t4 := Time.get_ticks_usec()
 	if _profile:
@@ -267,6 +277,15 @@ func _process(dt: float) -> void:
 		sound.stop_all_engines()
 	if state.game_over:
 		_end_timer += dt
+	_was_over = state.game_over
+
+
+## Replace the floating label over a slot's locomotive (online names, or
+## "AI" when a player drops out).
+func set_slot_label(slot: int, text: String) -> void:
+	var loco: Node3D = _loco_nodes.get(slot, null)
+	if loco != null:
+		(loco.get_meta("label") as Label3D).text = text
 
 
 func _sync_cars(initial: bool) -> void:
@@ -274,9 +293,15 @@ func _sync_cars(initial: bool) -> void:
 	_car_seen.clear()
 	for c in state.cars:
 		_car_seen[c.id] = true
-		if not _car_nodes.has(c.id):
+		var existing: Node3D = _car_nodes.get(c.id, null)
+		if existing != null and existing.get_meta("colour", -1) != c.colour:
+			existing.queue_free()
+			_car_nodes.erase(c.id)
+			existing = null
+		if existing == null:
 			var n := VehicleFactory.make_car(c.colour, c.id)
 			n.name = "Car%d" % c.id
+			n.set_meta("colour", c.colour)
 			add_child(n)
 			_car_nodes[c.id] = n
 	for id in _car_nodes.keys():
@@ -351,7 +376,12 @@ func _sync_vehicles(dt: float) -> void:
 func _sync_switches() -> void:
 	var sws := state.track.switches
 	for i in range(sws.size()):
-		_switch_visuals[i].update(sws[i], state.can_toggle_switch(sws[i].node))
+		var ok: bool
+		if remote:
+			ok = i < remote_switch_ok.size() and remote_switch_ok[i] != 0
+		else:
+			ok = state.can_toggle_switch(sws[i].node)
+		_switch_visuals[i].update(sws[i], ok)
 
 
 func _sync_drop_offs(_dt: float) -> void:

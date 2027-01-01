@@ -1,0 +1,25 @@
+[Unit]
+Description=Shunt3D dedicated game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shunt
+Group=shunt
+Environment=HOME=/opt/shunt3d
+Environment=SHUNT_SERVER=1
+Environment=SHUNT_PORT=7777
+WorkingDirectory=/opt/shunt3d/game
+ExecStart=/opt/shunt3d/bin/godot --headless --path /opt/shunt3d/game
+Restart=always
+RestartSec=3
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/shunt3d
+
+[Install]
+WantedBy=multi-user.target

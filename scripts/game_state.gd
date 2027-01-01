@@ -184,6 +184,16 @@ func spawn_ai(slot: int) -> void:
 	players.append(p)
 
 
+## Hand a human's engine to the AI mid-game (online player disconnected).
+func make_ai(slot: int) -> void:
+	for p in players:
+		if p.slot == slot and p.ai == null:
+			p.controller_index = -1
+			p.ai = Types.AiBrain.new()
+			p.horn_held = false
+			return
+
+
 func _make_player(slot: int) -> Types.Player:
 	var dz_idx := _spawn_drop_off_order[slot] if slot < _spawn_drop_off_order.size() else slot
 	var spawn := _spawn_pos_near_drop_off(dz_idx)

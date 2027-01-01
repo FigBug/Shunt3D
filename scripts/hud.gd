@@ -16,11 +16,15 @@ var _end_rows: VBoxContainer
 var _end_built: bool = false
 var _toast: Label
 var _toast_timer: float = 0.0
+var _names: Array[String] = []      # per slot; empty = default P#/AI
+var _name_labels: Array[Label] = []
+var _foot: Label
 
 
-func setup(s: GameState, im: InputManager) -> void:
+func setup(s: GameState, im: InputManager, names: Array[String] = []) -> void:
 	state = s
 	input_manager = im
+	_names = names.duplicate()
 	layer = 10
 
 	var root := Control.new()
@@ -42,7 +46,7 @@ func setup(s: GameState, im: InputManager) -> void:
 
 	for p in state.players:
 		var cell := VBoxContainer.new()
-		cell.custom_minimum_size = Vector2(190, 0)
+		cell.custom_minimum_size = Vector2(230, 0)
 		cell.add_theme_constant_override("separation", 4)
 		hb.add_child(cell)
 		var top := HBoxContainer.new()
@@ -54,11 +58,11 @@ func setup(s: GameState, im: InputManager) -> void:
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(sw)
 		var name := Label.new()
-		var who := ("P%d" % (p.slot + 1)) if p.controller_index >= 0 else ("AI %d" % (p.slot + 1))
-		name.text = who
+		name.text = _slot_name(p.slot)
 		name.add_theme_font_size_override("font_size", 20)
 		name.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 		top.add_child(name)
+		_name_labels.append(name)
 		var score := Label.new()
 		score.text = "0"
 		score.add_theme_font_size_override("font_size", 22)
@@ -152,13 +156,34 @@ func setup(s: GameState, im: InputManager) -> void:
 	_end_rows = VBoxContainer.new()
 	_end_rows.add_theme_constant_override("separation", 6)
 	vb.add_child(_end_rows)
-	var foot := Label.new()
-	foot.text = "Press any button to return to the menu"
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	foot.add_theme_font_size_override("font_size", 15)
-	foot.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	vb.add_child(foot)
+	_foot = Label.new()
+	_foot.text = "Press any button to return to the menu"
+	_foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_foot.add_theme_font_size_override("font_size", 15)
+	_foot.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	vb.add_child(_foot)
 	margin.queue_free()
+
+
+func _slot_name(slot: int) -> String:
+	if slot < _names.size() and not _names[slot].is_empty():
+		return _names[slot]
+	var p := state.players[slot]
+	return ("P%d" % (slot + 1)) if p.controller_index >= 0 else ("AI %d" % (slot + 1))
+
+
+## Rename a slot (online: a player dropped out and became AI).
+func set_player_name(slot: int, text: String) -> void:
+	while _names.size() <= slot:
+		_names.append("")
+	_names[slot] = text
+	if slot < _name_labels.size():
+		_name_labels[slot].text = _slot_name(slot)
+
+
+## Replace the instructions under the final standings.
+func set_end_footer(text: String) -> void:
+	_foot.text = text
 
 
 static func _panel_style(bg: Color, radius: float, border: Color = Color(0, 0, 0, 0), border_w: int = 0) -> StyleBoxFlat:
@@ -245,7 +270,7 @@ func _build_end_rows() -> void:
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(sw)
 		var name := Label.new()
-		name.text = "P%d%s" % [p.slot + 1, " (CPU)" if p.controller_index < 0 else ""]
+		name.text = _slot_name(p.slot) + (" (CPU)" if p.controller_index < 0 and (p.slot >= _names.size() or _names[p.slot].is_empty()) else "")
 		name.add_theme_font_size_override("font_size", 22)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(name)
