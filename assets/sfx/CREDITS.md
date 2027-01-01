@@ -2,9 +2,19 @@
 
 ## Public domain (CC0)
 
-- **train_horn.ogg** — "AirChime K5LA" by Wikimedia Commons user *HarveyHenkelmann*.
-  Source: https://commons.wikimedia.org/wiki/File:AirChime_K5LA.ogg
-  License: **CC0 1.0** (public domain dedication) — no attribution required; recorded here for provenance.
+All four horns are recordings by Wikimedia Commons user *HarveyHenkelmann*, released
+under **CC0 1.0** (public domain dedication); no attribution required, recorded here for
+provenance. Each file is a 1.75 s steady section of the original blast, level-matched and
+faded, and is assigned to one player slot.
+
+- **horn_1.ogg** — "Leslie A200-156" (single-chime).
+  Source: https://commons.wikimedia.org/wiki/File:Leslie_A200-156.ogg
+- **horn_2.ogg** — "WABCO E2-B1" (two-chime).
+  Source: https://commons.wikimedia.org/wiki/File:WABCO_E2-B1.ogg
+- **horn_3.ogg** — "Leslie S-3L" (three-chime).
+  Source: https://commons.wikimedia.org/wiki/File:Leslie_S-3L.ogg
+- **horn_4.ogg** — "Nathan P5" (five-chime).
+  Source: https://commons.wikimedia.org/wiki/File:Nathan_P5.ogg
 
 ## CC BY-SA (attribution + share-alike required)
 

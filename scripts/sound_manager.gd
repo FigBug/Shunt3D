@@ -7,6 +7,14 @@ extends Node3D
 
 const MAX_ENGINES := 4
 const UNIT_SIZE := 22.0
+## One horn model per player slot so engines can be told apart by ear:
+## single-chime, two-chime, three-chime and five-chime (see assets/sfx/CREDITS.md).
+const HORN_PATHS: Array[String] = [
+	"res://assets/sfx/horn_1.ogg",
+	"res://assets/sfx/horn_2.ogg",
+	"res://assets/sfx/horn_3.ogg",
+	"res://assets/sfx/horn_4.ogg",
+]
 
 var _streams: Dictionary = {}
 var _oneshots: Array[AudioStreamPlayer3D] = []
@@ -21,7 +29,6 @@ var _master: float = 0.8
 
 func _ready() -> void:
 	_streams = {
-		GameState.SoundType.HORN: load("res://assets/sfx/train_horn.ogg"),
 		GameState.SoundType.COUPLE: load("res://assets/sfx/couple.ogg"),
 		GameState.SoundType.UNCOUPLE: load("res://assets/sfx/uncouple.ogg"),
 		GameState.SoundType.COLLISION: load("res://assets/sfx/collision.ogg"),
@@ -43,14 +50,15 @@ func _ready() -> void:
 		_engine_target_pitch.append(0.8)
 
 		var h := _make_player()
-		var horn_stream: AudioStreamOggVorbis = _streams[GameState.SoundType.HORN].duplicate()
+		var horn_tail: AudioStreamOggVorbis = load(HORN_PATHS[i % HORN_PATHS.size()])
+		var horn_stream: AudioStreamOggVorbis = horn_tail.duplicate()
 		horn_stream.loop = true
 		horn_stream.loop_offset = horn_stream.get_length() * 0.3
 		h.stream = horn_stream
 		h.volume_db = -4.0
 		_horns.append(h)
 		var t := _make_player()
-		t.stream = _streams[GameState.SoundType.HORN]
+		t.stream = horn_tail
 		t.volume_db = -4.0
 		_horn_tails.append(t)
 		_horn_held.append(false)
