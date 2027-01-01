@@ -13,6 +13,8 @@ is driven by an AI engine. Play locally on one machine with controllers, or
 online against friends through a small dedicated server (no port forwarding
 needed on anyone's side).
 
+![Four engines working the Chicago yard](docs/gameplay.png)
+
 ## Running
 
 Open the folder in Godot 4.6 (or newer 4.x) and press Play, or from a shell:
@@ -105,7 +107,8 @@ HOST=rabiensoftware.com PORT=7777 $G --headless --path . --script tests/net_prob
 ```
 
 Dev hooks (environment variables): `SHUNT_AUTOSTART=1` skips the menu,
-`SHUNT_MAP=<index>` picks the map, `SHUNT_SCREENSHOT=<png>` saves a frame and
+`SHUNT_MAP=<index>` picks the map, `SHUNT_PLAYERS=<2-4>` sets the player
+count, `SHUNT_SCREENSHOT=<png>` saves a frame and
 quits, `SHUNT_STATS=1` prints frame timings, `SHUNT_CAM_DIST`/`SHUNT_CAM_AT`
 zoom the fixed camera for inspection.
 

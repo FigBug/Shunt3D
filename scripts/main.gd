@@ -47,6 +47,8 @@ func _ready() -> void:
 		var m := OS.get_environment("SHUNT_MAP")
 		if m != "":
 			settings.map_index = int(m)
+		if OS.get_environment("SHUNT_PLAYERS") != "":
+			settings.num_players = int(OS.get_environment("SHUNT_PLAYERS"))
 		start_game()
 	else:
 		show_title()
